@@ -2,6 +2,8 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import { response } from "express";
+import authUser from "../middlewares/authUser.js";
+
 import jwt from "jsonwebtoken";
 
 export const register = async (req, res) => {
@@ -63,7 +65,7 @@ export const login = async (req, res) => {
 
     if (!isMatch)
       return res.json({ success: false, message: "Invalid email or password" });
-    
+
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
@@ -77,6 +79,16 @@ export const login = async (req, res) => {
       success: true,
       user: { _id: user._id, email: user.email, name: user.name },
     });
+  } catch (error) {
+    console.log(error.message);
+    res.json({ success: false, message: error.message });
+  }
+};
+
+export const isAuth = async (req, res) => {
+  try {
+    const user = await User.findById(req.userId).select("-password");
+    return res.json({ success: true, user });
   } catch (error) {
     console.log(error.message);
     res.json({ success: false, message: error.message });
